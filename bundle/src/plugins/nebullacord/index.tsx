@@ -4,7 +4,7 @@ import { awaitStorage,createMMKVBackend,createStorage,wrapSync,useProxy } from "
 import { Button,Stack,Text } from "@metro/common/components";
 import { after } from "@lib/api/patcher";
 import { getStore } from "../common";
-import { currentChannelId,getChannel,toastError } from "../hooks";
+import { currentChannelId,getChannel,toastError,command } from "../hooks";
 import { definePlugin } from "../api";
 import { choose,prompt,showText } from "../ui/dialogs";
 import LogList from "../ui/LogList";
@@ -48,4 +48,12 @@ export default definePlugin({id:"nebullacord",name:"NebullaCord",description:tx(
  patch("GuildMemberCountStore","getMemberCount",(args,result)=>overrides.guild(args[0]).memberCount??result);
  patch("GuildMemberCountStore","getOnlineCount",(args,result)=>overrides.guild(args[0]).onlineCount??result);
  patch("ChannelStore","getChannel",(_,result)=>result?.guild_id?overlay(result,overrides.channel(result.guild_id,result.id)):result);
+ cleanup(command({name:"localedit",description:tx("Edit server or channel locally"),run:(_,ctx)=>{
+ const c=getChannel(ctx.channel.id);if(!c?.guild_id){toastError("Open a server channel first");return;}
+ choose("NebullaCord",[{label:"✎ Edit server",value:"server"},{label:"✎ Edit channel",value:"channel"},{label:"Reset channel",value:"reset"},{label:"Import server JSON",value:"import"}],action=>{
+ if(action==="server"||action==="import")prompt({title:"Local server JSON",multiline:true,initial:action==="server"?JSON.stringify({name:getStore("GuildStore")?.getGuild?.(c.guild_id)?.name,...overrides.guild(c.guild_id)},null,2):"",onSubmit:raw=>{const data=JSON.parse(raw);return overrides.setGuild(c.guild_id,data.server??data.guild??data);}});
+ if(action==="channel")prompt({title:"Local channel name",initial:c.name,onSubmit:name=>overrides.setChannel(c.guild_id,c.id,{name})});
+ if(action==="reset")void overrides.resetChannel(c.guild_id,c.id).catch(toastError);
+ });
+ }}));
  cleanup(()=>sim.stopAll());}});
