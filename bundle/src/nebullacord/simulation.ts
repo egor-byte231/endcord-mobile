@@ -23,6 +23,9 @@ export class Simulation {
  async addChannel(id:string,channel:Channel){await this.edit(id,d=>d.channels.push(channel));}
  async renameChannel(id:string,channelId:string,name:string){await this.edit(id,d=>{const c=d.channels.find(c=>c.id===channelId);if(!c)throw Error("Unknown channel");c.name=name;});}
  async deleteChannel(id:string,channelId:string){await this.edit(id,d=>{const removed=new Set([channelId]);let changed=true;while(changed){changed=false;for(const c of d.channels)if(c.parent&&removed.has(c.parent)&&!removed.has(c.id)){removed.add(c.id);changed=true;}}d.channels=d.channels.filter(c=>!removed.has(c.id));d.messages=(d.messages??[]).filter((m:any)=>!removed.has(m?.channelId));for(const cid of removed)this.stopConversation(id,cid);});}
+ async editMessage(id:string,messageId:string,content:string){if(typeof content!=="string"||content.length>4000)throw Error("Invalid message");await this.edit(id,d=>{const m=(d.messages??[]).find((v:any)=>v?.id===messageId) as any;if(!m)throw Error("Unknown message");m.text=content;});}
+ async deleteMessage(id:string,messageId:string){await this.edit(id,d=>{d.messages=(d.messages??[]).filter((m:any)=>m?.id!==messageId);});}
+ async editBot(id:string,botId:string,changes:Partial<Omit<BotProfile,"id">>){await this.edit(id,d=>{const b=d.bots?.find(v=>v.id===botId);if(!b)throw Error("Unknown bot");Object.assign(b,changes,{id:botId});});}
  export(id:string){if(!this.servers[id])throw Error("Unknown server");return JSON.stringify(this.servers[id],null,2);}
  remove(id:string){const task=this.queue.then(async()=>{for(const c of this.servers[id]?.channels??[])this.stopConversation(id,c.id);const next={...this.servers};delete next[id];await this.storage.write(JSON.stringify(next));this.servers=next;});this.queue=task.catch(()=>{});return task;}
 }
