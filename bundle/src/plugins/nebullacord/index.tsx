@@ -4,6 +4,7 @@ import { awaitStorage,createMMKVBackend,createStorage,wrapSync,useProxy } from "
 import { Button,Stack,Text } from "@metro/common/components";
 import { after } from "@lib/api/patcher";
 import { getStore } from "../common";
+import { currentChannelId,getChannel,toastError } from "../hooks";
 import { definePlugin } from "../api";
 import { choose,prompt,showText } from "../ui/dialogs";
 import LogList from "../ui/LogList";
@@ -33,6 +34,9 @@ function Workspace(){useProxy(storage);return <Stack spacing={12}>
  <Button text="Create local server" variant="primary" onPress={()=>prompt({title:"Server name",onSubmit:async name=>{await sim.create(name);}})}/>
  <Button text="Import server JSON" variant="secondary" onPress={()=>prompt({title:"Paste server JSON",multiline:true,onSubmit:raw=>sim.import("local-"+Date.now(),raw)})}/>
  <Button text="Edit existing server locally" variant="secondary" onPress={()=>prompt({title:"Discord server ID",keyboardType:"numeric",onSubmit:id=>{if(!/^\d+$/.test(id))throw Error("Invalid server ID");prompt({title:"Local server overrides",multiline:true,initial:JSON.stringify(overrides.guild(id),null,2),onSubmit:raw=>{const data=JSON.parse(raw);return overrides.setGuild(id,data.server??data.guild??data);}});}})}/>
+ <Button text="Edit current Discord channel" variant="secondary" onPress={()=>{const c=getChannel(currentChannelId());if(!c?.guild_id){toastError("Open a server channel first");return;}prompt({title:"Local channel name",initial:overrides.channel(c.guild_id,c.id).name??c.name,onSubmit:name=>overrides.setChannel(c.guild_id,c.id,{name})});}}/>
+ <Button text="Edit current Discord server" variant="secondary" onPress={()=>{const c=getChannel(currentChannelId());if(!c?.guild_id){toastError("Open a server channel first");return;}const g=getStore("GuildStore")?.getGuild?.(c.guild_id);prompt({title:"Local server JSON",multiline:true,initial:JSON.stringify({name:g?.name,...overrides.guild(c.guild_id)},null,2),onSubmit:raw=>overrides.setGuild(c.guild_id,JSON.parse(raw))});}}/>
+ <Button text="Reset current server overrides" variant="secondary" onPress={()=>{const c=getChannel(currentChannelId());if(c?.guild_id)prompt({title:"Type RESET to confirm",onSubmit:async v=>{if(v!=="RESET")throw Error("Confirmation required");await overrides.resetGuild(c.guild_id);}});}}/>
  <LogList title="Local servers" empty="No local servers" entries={sim.list().map(({id,value})=>({key:id,label:value.server.name,subLabel:value.channels.length+" channels · "+(value.bots?.length??0)+" bots",onPress:()=>serverMenu(id)}))}/>
  </Stack>;}
 export default definePlugin({id:"nebullacord",name:"NebullaCord",description:tx("Local server simulation"),tags:["Servers","Fun"],enabledByDefault:true,SettingsComponent:Workspace,async start({cleanup}){await awaitStorage(storage);await sim.load();await awaitStorage(overridesStorage);await overrides.load();
