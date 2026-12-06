@@ -2,6 +2,8 @@
 import { tx } from "@core/i18n";
 import { awaitStorage,createMMKVBackend,createStorage,wrapSync,useProxy } from "@core/vendetta/storage";
 import { Button,Stack,Text } from "@metro/common/components";
+import { after } from "@lib/api/patcher";
+import { getStore } from "../common";
 import { definePlugin } from "../api";
 import { choose,prompt,showText } from "../ui/dialogs";
 import LogList from "../ui/LogList";
@@ -33,4 +35,13 @@ function Workspace(){useProxy(storage);return <Stack spacing={12}>
  <Button text="Edit existing server locally" variant="secondary" onPress={()=>prompt({title:"Discord server ID",keyboardType:"numeric",onSubmit:id=>{if(!/^\d+$/.test(id))throw Error("Invalid server ID");prompt({title:"Local server overrides",multiline:true,initial:JSON.stringify(overrides.guild(id),null,2),onSubmit:raw=>{const data=JSON.parse(raw);return overrides.setGuild(id,data.server??data.guild??data);}});}})}/>
  <LogList title="Local servers" empty="No local servers" entries={sim.list().map(({id,value})=>({key:id,label:value.server.name,subLabel:value.channels.length+" channels · "+(value.bots?.length??0)+" bots",onPress:()=>serverMenu(id)}))}/>
  </Stack>;}
-export default definePlugin({id:"nebullacord",name:"NebullaCord",description:tx("Local server simulation"),tags:["Servers","Fun"],enabledByDefault:true,SettingsComponent:Workspace,async start({cleanup}){await awaitStorage(storage);await sim.load();await awaitStorage(overridesStorage);await overrides.load();cleanup(()=>sim.stopAll());}});
+export default definePlugin({id:"nebullacord",name:"NebullaCord",description:tx("Local server simulation"),tags:["Servers","Fun"],enabledByDefault:true,SettingsComponent:Workspace,async start({cleanup}){await awaitStorage(storage);await sim.load();await awaitStorage(overridesStorage);await overrides.load();
+ const patch=(storeName:string,key:string,fn:(args:any[],result:any)=>any)=>{const store=getStore(storeName);if(typeof store?.[key]==="function")cleanup(after(key,store,fn));};
+ const overlay=(value:any,edit:object)=>value&&Object.keys(edit).length?Object.assign(Object.create(Object.getPrototypeOf(value)),value,edit):value;
+ const guild=(value:any)=>value?.id?overlay(value,overrides.guild(value.id)):value;
+ patch("GuildStore","getGuild",(_,result)=>guild(result));
+ patch("GuildStore","getGuilds",(_,result)=>result&&Object.fromEntries(Object.entries(result).map(([id,value])=>[id,guild(value)])));
+ patch("GuildMemberCountStore","getMemberCount",(args,result)=>overrides.guild(args[0]).memberCount??result);
+ patch("GuildMemberCountStore","getOnlineCount",(args,result)=>overrides.guild(args[0]).onlineCount??result);
+ patch("ChannelStore","getChannel",(_,result)=>result?.guild_id?overlay(result,overrides.channel(result.guild_id,result.id)):result);
+ cleanup(()=>sim.stopAll());}});
