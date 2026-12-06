@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+export type BotProfile={id:string;name:string;avatarUrl?:string;avatarColor:string;status:"online"|"idle"|"dnd"|"offline";personality:string;language:string;lines:string[]};
+export type BotMessage={id:string;channelId:string;authorId:string;author:string;text:string;time:number;simulated:true};
+const names=["Alex","Mika","Luna","Max","Niko","Sofia","Raven","Kai","Milo","Nova","Oli","Leo","Iris","Jules","Emma","Noah"];
+const colors=["#5865f2","#23a559","#eb459e","#f0b232","#ed4245","#3498db"];
+const pick=<T>(a:T[]):T=>a[Math.floor(Math.random()*a.length)]!;
+const uid=()=> "local-bot-"+Date.now()+"-"+Math.random().toString(36).slice(2);
+const scripts:Record<string,string[]>={uk:["Привіт! Як справи?","А що ви думаєте про це?","Цікаво, розкажи більше.","Я теж так думаю.","Хтось сьогодні грає?","О, непогана ідея!"],en:["Hey, how is everyone?","What do you think?","Tell me more.","Anyone playing today?","Sounds good!"],pl:["Hej, co tam?","Co o tym myślicie?","Brzmi dobrze!"],fr:["Salut, ça va ?","Vous en pensez quoi ?","Bonne idée !"],de:["Hey, wie geht's?","Was denkt ihr?","Gute Idee!"]};
+export function generateBots(count:number,language="uk"):BotProfile[]{if(!Number.isSafeInteger(count)||count<1||count>500)throw Error("Choose 1–500 bots");return Array.from({length:count},(_,i)=>({id:uid(),name:pick(names)+"_"+(i+1),avatarColor:pick(colors),status:pick(["online","idle","dnd"] as const),personality:pick(["friendly","curious","quiet","humorous"]),language,lines:[...(scripts[language]??scripts.uk)]}));}
+export function manualBot(name:string,options:Partial<Omit<BotProfile,"id"|"name">>={}):BotProfile{if(!name.trim()||name.length>80)throw Error("Invalid name");return {...generateBots(1,options.language)[0]!,...options,id:uid(),name:name.trim()};}
+export class BotConversation {
+ private timer:ReturnType<typeof setTimeout>|undefined;private generation=0;private last="";
+ stop(){this.generation++;if(this.timer!==undefined)clearTimeout(this.timer);this.timer=undefined;}
+ start(options:{channelId:string;bots:()=>BotProfile[];append:(m:BotMessage)=>Promise<void>;minSeconds:number;maxSeconds:number;onError?:(e:unknown)=>void}){
+ this.stop();if(!options.channelId.startsWith("local-"))throw Error("Simulation requires a local channel");const {minSeconds,maxSeconds}=options;if(!Number.isFinite(minSeconds)||!Number.isFinite(maxSeconds)||minSeconds<2||maxSeconds<minSeconds||maxSeconds>3600)throw Error("Invalid interval");const run=this.generation;
+ const schedule=()=>{if(run!==this.generation)return;this.timer=setTimeout(async()=>{if(run!==this.generation)return;try{const available=options.bots().filter(b=>b.status!=="offline"&&b.lines.length);const others=available.filter(b=>b.id!==this.last);if(available.length){const bot=pick(others.length?others:available);this.last=bot.id;await options.append({id:uid(),channelId:options.channelId,authorId:bot.id,author:bot.name,text:pick(bot.lines),time:Date.now(),simulated:true});}}catch(e){this.stop();options.onError?.(e);return;}schedule();},1000*(minSeconds+Math.random()*(maxSeconds-minSeconds)));};schedule();
+ }
+}
