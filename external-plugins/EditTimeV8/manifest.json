@@ -1,0 +1,12 @@
+{
+  "name": "EditTime V8",
+  "description": "Marked local timestamp preview with header indicator",
+  "authors": [
+    {
+      "name": "Nebulla",
+      "id": "0"
+    }
+  ],
+  "main": "index.js",
+  "hash": "45852547d0d1d07c37320ccb8828dab962fadf83"
+}
