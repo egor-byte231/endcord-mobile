@@ -1,3 +1,4 @@
+(function(vendetta) {
 const { React, ReactNative } = vendetta.metro.common;
 const { View, Text, Button } = ReactNative;
 function Settings() {
@@ -14,4 +15,6 @@ function Settings() {
  React.createElement(Button,{title:"Minute -",onPress:()=>setM(x=>(x+59)%60)}),
  React.createElement(Button,{title:"Reset",onPress:()=>{setH(original.getHours());setM(original.getMinutes());}}));
 }
-module.exports = {onLoad(){},onUnload(){},settings:Settings};
+return {onLoad(){},onUnload(){},settings:Settings};
+
+})
