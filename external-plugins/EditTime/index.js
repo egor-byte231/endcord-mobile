@@ -1,7 +1,8 @@
-(function(vendetta) {
-const { React, ReactNative } = vendetta.metro.common;
-const { View, Text, Button } = ReactNative;
+(function() {
+
 function Settings() {
+ const { React, ReactNative } = vendetta.metro.common;
+ const { View, Text, Button } = ReactNative;
  const [original] = React.useState(() => new Date());
  const [h, setH] = React.useState(original.getHours());
  const [m, setM] = React.useState(original.getMinutes());
