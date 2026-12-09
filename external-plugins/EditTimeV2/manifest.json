@@ -1,0 +1,12 @@
+{
+  "name": "EditTime V2",
+  "description": "Timestamp test preview",
+  "authors": [
+    {
+      "name": "Nebulla",
+      "id": "0"
+    }
+  ],
+  "main": "index.js",
+  "hash": "accdef4c87b92340183a311384184ca96a4e4372"
+}
