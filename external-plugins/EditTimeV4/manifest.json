@@ -1,0 +1,12 @@
+{
+  "name": "EditTime V4",
+  "description": "Local timestamp preview with chat and message picker",
+  "authors": [
+    {
+      "name": "Nebulla",
+      "id": "0"
+    }
+  ],
+  "main": "index.js",
+  "hash": "80120f0390570e49a5266069f64b762663722b20"
+}
