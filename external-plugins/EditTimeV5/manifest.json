@@ -1,0 +1,12 @@
+{
+  "name": "EditTime V5",
+  "description": "Marked in-chat timestamp test preview",
+  "authors": [
+    {
+      "name": "Nebulla",
+      "id": "0"
+    }
+  ],
+  "main": "index.js",
+  "hash": "e655523ad7f3004753253b04b0cf35ac5c7c9f32"
+}
