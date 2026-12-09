@@ -1,0 +1,11 @@
+{
+  "name": "EditTime",
+  "description": "Isolated timestamp test preview",
+  "authors": [
+    {
+      "name": "Nebulla"
+    }
+  ],
+  "main": "index.js",
+  "hash": "8a0bce2394813fbeb04eaaa7abaf5c08623f93e3"
+}
