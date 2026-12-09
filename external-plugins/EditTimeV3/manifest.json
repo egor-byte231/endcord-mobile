@@ -1,0 +1,12 @@
+{
+  "name": "EditTime V3",
+  "description": "Local message timestamp preview with direct time input",
+  "authors": [
+    {
+      "name": "Nebulla",
+      "id": "0"
+    }
+  ],
+  "main": "index.js",
+  "hash": "1663906375062bfc277d02077c317d70524c84c5"
+}
